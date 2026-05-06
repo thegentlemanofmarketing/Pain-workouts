@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rausch Pain-Free Protocol | Home Gym Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Warm Sand & Forest Canopy (bg-stone-50, text-stone-800, accent emerald-700) -->
+    <!-- Application Structure Plan: The SPA is architected as an interactive consultation dashboard. It translates the Rausch methodology from a static report into a dynamic user journey. Section 1 serves as a diagnostic filter, allowing the user to isolate their specific pain points. Section 2 dynamically generates the prescribed biomechanical routine based on that selection, categorized by rehabilitation phases (Mobility, Stability, Strength). Section 3 visualizes the expected recovery timeline to set realistic expectations and drive adherence. This structure empowers the user to immediately extract actionable value tailored to their unique physical state. -->
+    <!-- Visualization & Content Choices: Report Info: Tissue remodeling and pain reduction timeline -> Goal: Educate on the non-linear nature of healing and promote long-term consistency -> Viz Method: Dual-axis Line Chart (Chart.js) -> Interaction: Hover tooltips revealing phase-specific physiological milestones -> Justification: Visualizing the inverse relationship between functional capacity and perceived pain helps users trust the process during inevitable plateaus. -> Library/Method: Chart.js within a strictly controlled container. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fafaf9;
+            color: #292524;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (max-width: 768px) {
+            .chart-container {
+                height: 280px;
+            }
+        }
+        .zone-btn {
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+        .zone-btn.active {
+            background-color: #047857;
+            color: #ffffff;
+            border-color: #064e3b;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(4, 120, 87, 0.3);
+        }
+        .zone-btn:hover:not(.active) {
+            border-color: #047857;
+            background-color: #ecfdf5;
+        }
+        .card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body class="antialiased min-h-screen flex flex-col">
+
+    <nav class="bg-white border-b border-stone-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-bold text-lg">FR</div>
+                <span class="font-bold text-xl tracking-tight text-stone-800">Pain-Free Protocol</span>
+            </div>
+            <div class="text-sm font-medium text-stone-500 hidden sm:block px-3 py-1 bg-stone-100 rounded-full">Interactive Home Gym Edition</div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+
+        <section class="mb-16 text-center max-w-3xl mx-auto pt-8">
+            <p class="text-emerald-700 font-bold tracking-widest uppercase text-xs mb-4">The Biomechanical Approach</p>
+            <h1 class="text-4xl md:text-5xl font-extrabold mb-6 text-stone-900 leading-tight">Rebuild Your Movement Foundation</h1>
+            <p class="text-lg text-stone-600 leading-relaxed">
+                Pain is a signal, not a diagnosis. The Rausch methodology isolates the root biomechanical dysfunctions causing your neck, shoulder, back, or leg pain. Use this interactive dashboard to select your pain zones and instantly generate a phased, science-backed routine utilizing minimal home gym equipment.
+            </p>
+        </section>
+
+        <section class="mb-12 bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-stone-200">
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold mb-3 text-stone-800">1. Diagnostic Matrix: Target Your Pain</h2>
+                <p class="text-stone-500 max-w-4xl">
+                    Select the primary region where you experience discomfort. The application will instantly cross-reference our movement database to identify the likely compensatory patterns and isolate the specific exercises required to restore joint centration and muscular balance.
+                </p>
+                
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6" id="zone-selectors">
+                    <button class="zone-btn active flex flex-col items-center justify-center p-4 rounded-xl bg-stone-100 text-stone-700 font-semibold" data-zone="all">
+                        <span class="text-3xl mb-2">🧍</span>
+                        <span>Full Body</span>
+                    </button>
+                    <button class="zone-btn flex flex-col items-center justify-center p-4 rounded-xl bg-stone-100 text-stone-700 font-semibold" data-zone="neck">
+                        <span class="text-3xl mb-2">👤</span>
+                        <span>Neck & Cervical</span>
+                    </button>
+                    <button class="zone-btn flex flex-col items-center justify-center p-4 rounded-xl bg-stone-100 text-stone-700 font-semibold" data-zone="shoulder">
+                        <span class="text-3xl mb-2">🦾</span>
+                        <span>Shoulders</span>
+                    </button>
+                    <button class="zone-btn flex flex-col items-center justify-center p-4 rounded-xl bg-stone-100 text-stone-700 font-semibold" data-zone="back">
+                        <span class="text-3xl mb-2">🩻</span>
+                        <span>Lower Back</span>
+                    </button>
+                    <button class="zone-btn flex flex-col items-center justify-center p-4 rounded-xl bg-stone-100 text-stone-700 font-semibold" data-zone="leg">
+                        <span class="text-3xl mb-2">🦵</span>
+                        <span>Legs & Knees</span>
+                    </button>
+                </div>
+                
+                <div id="diagnostic-insight" class="mt-6 p-4 bg-emerald-50 border-l-4 border-emerald-600 rounded-r-lg text-emerald-900 text-sm font-medium">
+                    Select a zone above to view specific biomechanical insights.
+                </div>
+            </div>
+        </section>
+
+        <section class="mb-16">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-6 gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-stone-800 mb-2">2. Your Prescribed Protocol</h2>
+                    <p class="text-stone-500 max-w-2xl">
+                        This sequence is non-negotiable. It moves from <strong>Phase 1: Decompression</strong> (creating joint space) to <strong>Phase 2: Activation</strong> (firing dormant stabilizers), and concludes with <strong>Phase 3: Integration</strong> (loading the pattern).
+                    </p>
+                </div>
+                <div class="bg-stone-800 text-white px-4 py-2 rounded-lg font-semibold text-sm whitespace-nowrap shadow-md">
+                    <span id="exercise-count">0</span> Exercises Loaded
+                </div>
+            </div>
+
+            <div id="protocol-container" class="space-y-8">
+            </div>
+        </section>
+
+        <section class="mb-12 bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-stone-200">
+            <div class="text-center max-w-3xl mx-auto mb-8">
+                <h2 class="text-2xl font-bold mb-3 text-stone-800">3. The Physiological Adaptation Timeline</h2>
+                <p class="text-stone-500">
+                    Understanding the healing curve ensures adherence. This visualization maps the inverse relationship between functional capacity gains and perceived pain reduction over a standard 12-week adherence block. Notice the critical "Phase 2 Plateau" where tissue remodeling occurs.
+                </p>
+            </div>
+            
+            <div class="w-full flex justify-center bg-stone-50 rounded-xl p-4 border border-stone-100">
+                <div class="chart-container">
+                    <canvas id="recoveryChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                <div class="border-t-4 border-rose-500 pt-4">
+                    <h3 class="font-bold text-stone-800 mb-2">Weeks 1-3: Neurological Relief</h3>
+                    <p class="text-sm text-stone-600 leading-relaxed">The nervous system realizes it is safe. Acute muscle spasms relax. Rapid drop in perceived pain, but underlying structures remain fragile.</p>
+                </div>
+                <div class="border-t-4 border-amber-500 pt-4">
+                    <h3 class="font-bold text-stone-800 mb-2">Weeks 4-8: Tissue Remodeling</h3>
+                    <p class="text-sm text-stone-600 leading-relaxed">Fascial lines restructure and dormant muscles hypertrophy. Pain reduction slows (plateau), requiring strict adherence to the protocol.</p>
+                </div>
+                <div class="border-t-4 border-emerald-500 pt-4">
+                    <h3 class="font-bold text-stone-800 mb-2">Weeks 9-12+: Structural Resilience</h3>
+                    <p class="text-sm text-stone-600 leading-relaxed">Joint centration becomes the default resting state. High functional capacity is achieved, allowing for safe, progressive overload in the home gym.</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-stone-900 py-12 mt-auto border-t border-stone-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="w-12 h-12 rounded-xl bg-stone-800 text-stone-400 flex items-center justify-center font-bold text-2xl mx-auto mb-6">FR</div>
+            <p class="text-stone-400 text-sm mb-2">Biomechanical protocols translated for the home environment.</p>
+            <p class="text-stone-600 text-xs max-w-2xl mx-auto">Disclaimer: This web application is for informational and educational purposes based on general functional movement principles. It does not replace professional medical advice. Always consult a physical therapist or physician before beginning a rehabilitation program.</p>
+        </div>
+    </footer>
+
+    <script>
+        const insights = {
+            all: "Full body integration requires treating the body as a single kinetic chain. An imbalance in the ankle can manifest as neck pain. This routine addresses foundational movement patterns globally.",
+            neck: "Cervical pain is rarely an isolated neck issue. It is typically a compensatory mechanism for a stiff thoracic spine and weak deep cervical flexors caused by prolonged anterior head carriage.",
+            shoulder: "Shoulder impingement and rotator cuff pain are often symptoms of poor scapular mechanics and lack of thoracic extension. We must restore scapular glide before loading the joint.",
+            back: "Lumbar pain frequently results from 'energy leaks'. When the hips lack mobility or the core lacks anterior endurance, the lower back hyper-extends to compensate. We will build an 'iron corset'.",
+            leg: "Knee and leg pain often stem from dormant gluteal complexes and collapsed foot arches. By re-engaging the posterior chain, we remove the sheer force from the patellar tendon."
+        };
+
+        const db = [
+            {
+                id: 1,
+                zones: ['neck', 'all'],
+                phase: 'Phase 1: Decompression',
+                name: 'Cervical Retractions (Gravity Assisted)',
+                tool: 'Yoga Mat',
+                volume: '3 sets of 15 reps',
+                desc: 'Lie flat on your back. Without tilting your chin up or down, push the back of your head straight down into the floor, lengthening the back of your neck.',
+                cue: 'Imagine making a double chin. Feel the stretch at the base of the skull.'
+            },
+            {
+                id: 2,
+                zones: ['shoulder', 'neck', 'all'],
+                phase: 'Phase 1: Decompression',
+                name: 'Thoracic Extension over Foam Roller',
+                tool: 'Foam Roller',
+                volume: '2 mins continuous',
+                desc: 'Place the roller horizontal to your mid-back. Support your head with your hands. Gently extend backwards over the roller, exhaling deeply.',
+                cue: 'Do not arch your lower back; isolate the movement to the upper back.'
+            },
+            {
+                id: 3,
+                zones: ['back', 'leg', 'all'],
+                phase: 'Phase 1: Decompression',
+                name: '90/90 Hip Rotations',
+                tool: 'Bodyweight',
+                volume: '2 sets of 10 reps/side',
+                desc: 'Sit on the floor with knees bent at 90 degrees. Rotate hips internally and externally, keeping the torso upright. Restores lost hip capsule space.',
+                cue: 'Keep your chest proud. Do not let your lower back round.'
+            },
+            {
+                id: 4,
+                zones: ['neck', 'shoulder', 'all'],
+                phase: 'Phase 2: Activation',
+                name: 'Prone Y-T-W Raises',
+                tool: 'Light Dumbbells or Plates',
+                volume: '3 sets of 10 reps each',
+                desc: 'Lie face down. Raise arms in Y, T, and W shapes. Pausing at the top of each movement to fire the lower and middle trapezius.',
+                cue: 'Initiate the movement by squeezing the shoulder blades together, not just lifting the arms.'
+            },
+            {
+                id: 5,
+                zones: ['back', 'all'],
+                phase: 'Phase 2: Activation',
+                name: 'McGill Bird-Dog (Strict)',
+                tool: 'Yoga Mat',
+                volume: '3 sets of 8 reps (5s hold)',
+                desc: 'Quadruped position. Extend opposite arm and leg. The goal is length, not height. Brace your core fiercely to prevent any spinal movement.',
+                cue: 'Push the floor away with your planted hand and knee. Imagine a glass of water on your lower back.'
+            },
+            {
+                id: 6,
+                zones: ['leg', 'back', 'all'],
+                phase: 'Phase 2: Activation',
+                name: 'Banded Glute Bridges',
+                tool: 'Resistance Band',
+                volume: '3 sets of 20 reps',
+                desc: 'Band around knees. Lie on back, drive heels into the floor, and lift hips while actively pushing knees outward against the band.',
+                cue: 'Squeeze glutes hard at the top. You should feel this in the buttocks, not the lower back or hamstrings.'
+            },
+            {
+                id: 7,
+                zones: ['shoulder', 'all'],
+                phase: 'Phase 3: Integration',
+                name: 'Kettlebell Bottoms-Up Carry',
+                tool: 'Kettlebell',
+                volume: '3 sets of 40 sec/arm',
+                desc: 'Hold a light kettlebell upside down by the handle. Keep elbow bent at 90 degrees. Walk slowly. Forces reflexive stabilization of the entire rotator cuff.',
+                cue: 'Crush the grip. Keep your ribs pulled down and core braced.'
+            },
+            {
+                id: 8,
+                zones: ['back', 'leg', 'all'],
+                phase: 'Phase 3: Integration',
+                name: 'Dumbbell Romanian Deadlift (RDL)',
+                tool: 'Dumbbells',
+                volume: '4 sets of 10 reps',
+                desc: 'Hold dumbbells. Soft knees. Push hips straight back until you feel a deep hamstring stretch. Keep back perfectly flat and lats engaged.',
+                cue: 'Imagine closing a car door with your glutes. Your hips go back, not down.'
+            },
+            {
+                id: 9,
+                zones: ['leg', 'all'],
+                phase: 'Phase 3: Integration',
+                name: 'Tibialis Wall Raises & Calf Raises',
+                tool: 'Wall',
+                volume: '3 sets of 25 reps each',
+                desc: 'Lean against a wall. Flex toes up toward shins (Tibialis), then switch to elevating on toes (Calves). Bulletproofs the ankle and knee complexes.',
+                cue: 'Full range of motion. Burn is expected.'
+            }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const buttons = document.querySelectorAll('.zone-btn');
+            const container = document.getElementById('protocol-container');
+            const countDisplay = document.getElementById('exercise-count');
+            const insightBox = document.getElementById('diagnostic-insight');
+
+            function render(zone) {
+                insightBox.innerText = insights[zone];
+                container.innerHTML = '';
+                
+                const filtered = db.filter(ex => ex.zones.includes(zone));
+                countDisplay.innerText = filtered.length;
+
+                const phases = ['Phase 1: Decompression', 'Phase 2: Activation', 'Phase 3: Integration'];
+                
+                phases.forEach(phase => {
+                    const phaseData = filtered.filter(ex => ex.phase === phase);
+                    if(phaseData.length === 0) return;
+
+                    let icon = '⚪';
+                    let bg = 'bg-stone-50';
+                    let border = 'border-stone-200';
+                    if(phase.includes('1')) { icon = '🔓'; bg = 'bg-sky-50'; border = 'border-sky-100'; }
+                    if(phase.includes('2')) { icon = '⚡'; bg = 'bg-amber-50'; border = 'border-amber-100'; }
+                    if(phase.includes('3')) { icon = '🔗'; bg = 'bg-emerald-50'; border = 'border-emerald-100'; }
+
+                    const wrapper = document.createElement('div');
+                    wrapper.className = `p-6 rounded-2xl border ${border} ${bg} mb-6`;
+                    
+                    let html = `
+                        <h3 class="text-xl font-bold text-stone-800 mb-6 flex items-center gap-2">
+                            <span>${icon}</span> ${phase}
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    `;
+
+                    phaseData.forEach(ex => {
+                        html += `
+                            <div class="card-hover bg-white border border-stone-200 rounded-xl overflow-hidden flex flex-col">
+                                <div class="px-5 py-4 border-b border-stone-100 flex justify-between items-center bg-stone-50/50">
+                                    <span class="text-xs font-bold text-stone-500 uppercase tracking-wider">${ex.tool}</span>
+                                    <span class="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-1 rounded">${ex.volume}</span>
+                                </div>
+                                <div class="p-5 flex-grow">
+                                    <h4 class="font-bold text-lg text-stone-900 mb-2 leading-tight">${ex.name}</h4>
+                                    <p class="text-stone-600 text-sm leading-relaxed">${ex.desc}</p>
+                                </div>
+                                <div class="px-5 py-4 bg-stone-800 text-stone-300 text-sm border-t border-stone-700">
+                                    <strong class="text-emerald-400 block mb-1 text-xs uppercase tracking-wider">Internal Cue:</strong>
+                                    "${ex.cue}"
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `</div>`;
+                    wrapper.innerHTML = html;
+                    container.appendChild(wrapper);
+                });
+            }
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    buttons.forEach(b => b.classList.remove('active'));
+                    const targetBtn = e.currentTarget;
+                    targetBtn.classList.add('active');
+                    render(targetBtn.dataset.zone);
+                });
+            });
+
+            render('all');
+
+            const ctx = document.getElementById('recoveryChart').getContext('2d');
+            Chart.defaults.font.family = "'Plus Jakarta Sans', sans-serif";
+            
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Wk 1', 'Wk 2', 'Wk 4', 'Wk 6', 'Wk 8', 'Wk 10', 'Wk 12'],
+                    datasets: [
+                        {
+                            label: 'Perceived Pain (0-10)',
+                            data: [8.5, 6.0, 4.0, 3.5, 2.5, 1.0, 0.5],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                            borderWidth: 3,
+                            pointBackgroundColor: '#ef4444',
+                            pointBorderColor: '#fff',
+                            pointRadius: 5,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Functional Capacity (%)',
+                            data: [20, 35, 50, 60, 75, 90, 98],
+                            borderColor: '#10b981',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            borderDash: [5, 5],
+                            pointBackgroundColor: '#10b981',
+                            pointBorderColor: '#fff',
+                            pointRadius: 5,
+                            fill: false,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { weight: '600' }, usePointStyle: true, boxWidth: 8 } },
+                        tooltip: {
+                            backgroundColor: '#1c1917',
+                            titleFont: { size: 14, weight: '700' },
+                            bodyFont: { size: 13 },
+                            padding: 12,
+                            cornerRadius: 8
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false, drawBorder: false } },
+                        y: {
+                            type: 'linear', display: true, position: 'left',
+                            title: { display: true, text: 'Pain Level', font: { weight: '600' } },
+                            min: 0, max: 10, grid: { color: '#f5f5f4' }
+                        },
+                        y1: {
+                            type: 'linear', display: true, position: 'right',
+                            title: { display: true, text: 'Functional Capacity', font: { weight: '600' } },
+                            min: 0, max: 100, grid: { drawOnChartArea: false }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
